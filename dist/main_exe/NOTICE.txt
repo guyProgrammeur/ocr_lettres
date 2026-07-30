@@ -1,0 +1,71 @@
+========================================================================
+         GUIDE D'INSTALLATION ET D'UTILISATION - SERVICE OCR
+========================================================================
+
+Ce dossier contient l'application OCR prête à l'emploi. 
+IL N'EST PAS NÉCESSAIRE D'INSTALLER PYTHON SUR LA MACHINE.
+
+------------------------------------------------------------------------
+1. PRÉREQUIS SYSTÈME & DÉPENDANCES
+------------------------------------------------------------------------
+• Système d'exploitation : Windows (64-bit).
+• Serveur MySQL : 
+  - Doit être installé et démarré sur la machine (XAMPP, WampServer ou MySQL officiel).
+  - Doit écouter sur le port par défaut : 3306.
+  - La base de données et les tables nécessaires s'initialiseront automatiquement au lancement.
+• Visual C++ Redistributable (64-bit) : 
+  - Nécessaire pour les bibliothèques d'IA (RapidOCR/OpenCV). Souvent déjà présent sur Windows.
+
+------------------------------------------------------------------------
+2. STRUCTURE DU DOSSIER (IMPORTANT)
+------------------------------------------------------------------------
+⚠️ NE DÉPLACEZ JAMAIS "main_exe.exe" SEUL !
+Pour que l'application fonctionne, le fichier "main_exe.exe" doit IMPÉRATIVEMENT
+rester dans le même dossier que :
+  - Le dossier "_internal" (contient le moteur de l'application)
+  - Le dossier "templates" (contient l'interface HTML)
+  - Le dossier "uploads" (stocke les fichiers traités)
+
+------------------------------------------------------------------------
+3. LANCEMENT DE L'APPLICATION
+------------------------------------------------------------------------
+1. Assurez-vous que MySQL est bien démarré.
+2. Double-cliquez sur "main_exe.exe".
+3. Une fenêtre noire (console) s'ouvre et indique :
+   "🚀 SERVEUR WAITRESS DÉMARRÉ SUR LE PORT 5053"
+   "👉 Adresse locale : http://127.0.0.1:5053/ocr-service"
+4. Ouvrez votre navigateur et accédez à :
+   http://127.0.0.1:5053/ocr-service
+
+
+
+
+
+
+
+
+
+
+
+
+SI SUR LE SERVEUR : 
+
+------------------------------------------------------------------------
+4. CONFIGURATION REVERSE PROXY (APACHE / XAMPP)
+------------------------------------------------------------------------
+Si vous voulez rendre le service accessible aux utilisateurs sur votre réseau local 
+ou via un nom de domaine (ex: http://IP_SERVEUR/ocr-service) :
+
+Dans le fichier de configuration Apache (httpd.conf ou vhosts.conf), ajoutez :
+
+    ProxyPass /ocr-service http://127.0.0.1:5053/ocr-service
+    ProxyPassReverse /ocr-service http://127.0.0.1:5053/ocr-service
+------------------------------------------------------------------------
+5. LANCEMENT EN TÂCHE DE FOND (SERVICE WINDOWS)
+------------------------------------------------------------------------
+Pour que l'application tourne H24 même sans ouvrir de session utilisateur,
+vous pouvez enregistrer main_exe.exe comme Service Windows via NSSM :
+
+    nssm install OCR_Service "C:\chemin\vers\main_exe.exe"
+    nssm start OCR_Service
+========================================================================

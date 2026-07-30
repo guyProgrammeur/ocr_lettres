@@ -75,6 +75,13 @@ def sauvegarder_lettre(data, nom_fichier):
     conn = get_connection()
     try:
         with conn.cursor() as cursor:
+            # Récupération du texte brut
+            texte_brut = data.get("texte_brut") or data.get("raw_text", "")
+            
+            # LOG de debug
+            logging.info(f"Sauvegarde - Texte brut reçu: {len(texte_brut)} caractères")
+            logging.info(f"Premiers 50 caractères: {texte_brut[:50] if texte_brut else 'VIDE'}")
+            
             sql = """
                 INSERT INTO lettres_derogation (
                     reference, date_document, objet, 
@@ -102,8 +109,7 @@ def sauvegarder_lettre(data, nom_fichier):
                 "duree_validite": data.get("duree_validite", ""),
                 "numero_licence": data.get("numero_licence", ""),
                 "postes_entree": data.get("postes_entree", ""),
-                # Récupération du texte brut (supporte 'texte_brut' ou 'raw_text')
-                "texte_brut": data.get("texte_brut") or data.get("raw_text", ""),
+                "texte_brut": texte_brut,  # Utiliser la variable locale
                 "champs_supplementaires": json.dumps(data.get("champs_supplementaires", {}), ensure_ascii=False),
                 "nom_fichier": nom_fichier
             }
@@ -111,14 +117,17 @@ def sauvegarder_lettre(data, nom_fichier):
             cursor.execute(sql, data_to_insert)
             row_id = cursor.lastrowid
         conn.commit()
+        
+        logging.info(f"✅ Lettre #{row_id} sauvegardée avec texte_brut de {len(texte_brut)} caractères")
         return row_id
+        
     except Exception as e:
         conn.rollback()
         logging.error(f"Erreur lors de la sauvegarde BDD: {str(e)}")
         raise e
     finally:
         conn.close()
-
+        
 
 def obtenir_toutes_les_lettres():
     """Récupère l'historique de toutes les lettres enregistrées."""

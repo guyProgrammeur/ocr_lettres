@@ -4,29 +4,6 @@
 
 {% block styles %}
 <style>
-    /* Sticky preview container */
-    .preview-sticky {
-        position: sticky;
-        top: 84px;
-        height: calc(100vh - 120px);
-        min-height: 500px;
-    }
-
-    .preview-body {
-        height: calc(100% - 50px);
-        background-color: #334155;
-        border-bottom-left-radius: 16px;
-        border-bottom-right-radius: 16px;
-        overflow: hidden;
-    }
-
-    .preview-body iframe, .preview-body img {
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
-    }
-
-    /* Form styling */
     .form-card {
         background: #ffffff;
         border: 1px solid var(--bs-border-color);
@@ -34,175 +11,212 @@
     }
 
     .section-title {
-        font-size: 0.8rem;
+        font-size: 0.75rem;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.05em;
         color: #4f46e5;
-        margin-bottom: 1rem;
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
+        margin-bottom: 1.25rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 2px solid #eef2f5;
     }
 
     .form-label {
-        font-size: 0.825rem;
+        font-size: 0.8rem;
         font-weight: 600;
         color: #475569;
-        margin-bottom: 0.35rem;
+        margin-bottom: 0.25rem;
     }
 
-    .input-extracted {
+    .form-control {
+        border-radius: 8px;
+        border: 1px solid #e2e8f0;
+        padding: 0.5rem 0.75rem;
+        font-size: 0.9rem;
+        background-color: #fafbfc;
+        transition: all 0.15s ease;
+    }
+
+    .form-control:focus {
         background-color: #ffffff;
-        border-color: #cbd5e1;
+        border-color: #818cf8;
+        box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
     }
 
-    .input-extracted:focus {
-        border-color: var(--bs-primary);
+    .form-control.text-primary {
+        color: #4f46e5 !important;
+        font-weight: 600;
+    }
+
+    .btn-save {
+        background-color: #4f46e5;
+        border: none;
+        border-radius: 8px;
+        padding: 0.6rem 2rem;
+        font-weight: 600;
+        font-size: 0.9rem;
+        transition: all 0.2s ease;
+    }
+
+    .btn-save:hover {
+        background-color: #4338ca;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+    }
+
+    .btn-cancel {
+        border-radius: 8px;
+        padding: 0.6rem 1.5rem;
+        font-weight: 500;
+        font-size: 0.9rem;
+        border-color: #e2e8f0;
+        color: #64748b;
+    }
+
+    .btn-cancel:hover {
+        background-color: #f8fafc;
+        border-color: #cbd5e1;
+        color: #1e293b;
+    }
+
+    .badge-status {
+        font-size: 0.7rem;
+        font-weight: 600;
+        padding: 0.35rem 0.8rem;
+        border-radius: 20px;
+        background-color: #dcfce7;
+        color: #166534;
     }
 </style>
 {% endblock %}
 
 {% block content %}
-<!-- En-tête de page -->
+<!-- En-tête -->
 <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
     <div>
-        <span class="badge badge-soft mb-1">Étape 2 / 2</span>
-        <h1 class="h3 fw-bold text-slate-900 mb-0">Vérification & Validation des Données</h1>
-        <p class="text-secondary small mb-0">Comparez les champs extraits par l'OCR avec le document original à gauche avant l'enregistrement.</p>
+        <h1 class="h3 fw-bold text-slate-900 mb-1">Vérification des Données</h1>
+        <p class="text-secondary small mb-0">Vérifiez et validez les informations extraites avant l'enregistrement</p>
     </div>
     <div class="d-flex gap-2">
-        <a href="{{ url_for('index') }}" class="btn btn-outline-secondary d-inline-flex align-items-center gap-2">
-            <i class="fa-solid fa-xmark"></i>
-            <span>Annuler</span>
+        <a href="{{ url_for('index') }}" class="btn btn-cancel">
+            Annuler
         </a>
     </div>
 </div>
 
-<div class="row g-4">
-    <!-- COLONNE GAUCHE : Visualiseur de Document -->
-    <div class="col-lg-6">
-        <div class="card preview-sticky shadow-sm">
-            <div class="card-header bg-white border-bottom py-2 d-flex justify-content-between align-items-center" style="border-top-left-radius: 16px; border-top-right-radius: 16px;">
-                <span class="fw-semibold text-slate-700 fs-7 d-flex align-items-center gap-2">
-                    <i class="fa-solid fa-file-pdf text-danger fs-6"></i>
-                    <span class="text-truncate" style="max-width: 250px;">{{ nom_fichier if nom_fichier else 'Aperçu du document' }}</span>
-                </span>
-                {% if chemin_fichier %}
-                <a href="{{ url_for('static', filename=chemin_fichier) }}" target="_blank" class="btn btn-sm btn-light border text-secondary" title="Ouvrir dans un nouvel onglet">
-                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                </a>
-                {% endif %}
-            </div>
-            
-            <div class="preview-body d-flex align-items-center justify-content-center">
-                {% if chemin_fichier %}
-                    {% if chemin_fichier.endswith('.pdf') %}
-                        <iframe src="{{ url_for('static', filename=chemin_fichier) }}#toolbar=0" frameborder="0"></iframe>
-                    {% else %}
-                        <img src="{{ url_for('static', filename=chemin_fichier) }}" alt="Aperçu du document" class="p-2">
-                    {% endif %}
-                {% else %}
-                    <div class="text-center text-white-50 p-4">
-                        <i class="fa-solid fa-file-circle-xmark fs-1 mb-2"></i>
-                        <p class="mb-0 small">Aperçu indisponible</p>
-                    </div>
-                {% endif %}
-            </div>
-        </div>
-    </div>
-
-    <!-- COLONNE DROITE : Formulaire de Validation -->
-    <div class="col-lg-6">
+<!-- Formulaire -->
+<div class="row justify-content-center">
+    <div class="col-lg-10">
         <form action="{{ url_for('sauvegarder_lettre') }}" method="POST">
             
-            <!-- Champs cachés indispensables -->
+            <!-- Champs cachés - IMPORTANT : le texte brut doit être bien transmis -->
             <input type="hidden" name="nom_fichier" value="{{ nom_fichier if nom_fichier else '' }}">
-            <input type="hidden" name="chemin_fichier" value="{{ chemin_fichier if chemin_fichier else '' }}">
+            <input type="hidden" name="task_id" value="{{ task_id if task_id else '' }}">
+            
+            <!-- Champ texte_brut caché - ASSUREZ-VOUS qu'il contient la valeur -->
+            <input type="hidden" name="texte_brut" value="{{ donnees.texte_brut if donnees and donnees.texte_brut else '' }}">
 
-            <div class="form-card p-4 shadow-sm mb-4">
+            <div class="form-card p-4 p-md-5 shadow-sm">
                 
-                <!-- Section 1 : En-tête du document -->
-                <div class="section-title">
-                    <i class="fa-solid fa-file-lines"></i>
-                    <span>Informations Générales</span>
-                </div>
+                <!-- Section 1 : Identification -->
+                <div class="section-title">Identification du Document</div>
                 
                 <div class="row g-3 mb-4">
                     <div class="col-md-6">
                         <label for="reference" class="form-label">Référence / N° COMEXT</label>
-                        <input type="text" class="form-control input-extracted font-mono fw-semibold text-primary" id="reference" name="reference" value="{{ donnees.reference if donnees and donnees.reference else '' }}" placeholder="Ex: 123/COMEXT/2026">
+                        <input type="text" class="form-control text-primary" id="reference" name="reference" 
+                               value="{{ donnees.reference if donnees and donnees.reference else '' }}" 
+                               placeholder="Ex: 123/COMEXT/2026">
                     </div>
                     <div class="col-md-6">
                         <label for="date_document" class="form-label">Date du Document</label>
-                        <input type="text" class="form-control input-extracted" id="date_document" name="date_document" value="{{ donnees.date_document if donnees and donnees.date_document else '' }}" placeholder="Ex: 15/03/2026">
+                        <input type="text" class="form-control" id="date_document" name="date_document" 
+                               value="{{ donnees.date_document if donnees and donnees.date_document else '' }}" 
+                               placeholder="Ex: 15/03/2026">
                     </div>
                     <div class="col-12">
                         <label for="objet" class="form-label">Objet</label>
-                        <textarea class="form-control input-extracted" id="objet" name="objet" rows="2" placeholder="Objet de la lettre de dérogation...">{{ donnees.objet if donnees and donnees.objet else '' }}</textarea>
+                        <textarea class="form-control" id="objet" name="objet" rows="2" 
+                                  placeholder="Objet de la lettre de dérogation">{{ donnees.objet if donnees and donnees.objet else '' }}</textarea>
                     </div>
                 </div>
 
-                <hr class="my-4 text-slate-200">
+                <hr class="my-4">
 
-                <!-- Section 2 : Importateur & Marchandise -->
-                <div class="section-title">
-                    <i class="fa-solid fa-boxes-packing"></i>
-                    <span>Importateur & Produit</span>
-                </div>
+                <!-- Section 2 : Importateur -->
+                <div class="section-title">Importateur & Produit</div>
 
                 <div class="row g-3 mb-4">
-                    <div class="col-md-8">
-                        <label for="nom_importateur" class="form-label">Nom / Raison Sociale Importateur</label>
-                        <input type="text" class="form-control input-extracted fw-medium" id="nom_importateur" name="nom_importateur" value="{{ donnees.nom_importateur if donnees and donnees.nom_importateur else '' }}" placeholder="Ex: SOCIETE EXEMPLE SARL">
+                    <div class="col-md-7">
+                        <label for="nom_importateur" class="form-label">Nom / Raison Sociale</label>
+                        <input type="text" class="form-control" id="nom_importateur" name="nom_importateur" 
+                               value="{{ donnees.nom_importateur if donnees and donnees.nom_importateur else '' }}" 
+                               placeholder="Ex: SOCIETE EXEMPLE SARL">
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-5">
                         <label for="numero_importateur" class="form-label">N° Importateur</label>
-                        <input type="text" class="form-control input-extracted font-mono" id="numero_importateur" name="numero_importateur" value="{{ donnees.numero_importateur if donnees and donnees.numero_importateur else '' }}" placeholder="Ex: IMP-9982">
+                        <input type="text" class="form-control" id="numero_importateur" name="numero_importateur" 
+                               value="{{ donnees.numero_importateur if donnees and donnees.numero_importateur else '' }}" 
+                               placeholder="Ex: IMP-9982">
                     </div>
                     <div class="col-md-8">
-                        <label for="matiere_produit" class="form-label">Matière / Produit Déclaré</label>
-                        <input type="text" class="form-control input-extracted" id="matiere_produit" name="matiere_produit" value="{{ donnees.matiere_produit if donnees and donnees.matiere_produit else '' }}" placeholder="Ex: Ciment Gris 42.5">
+                        <label for="matiere_produit" class="form-label">Matière / Produit</label>
+                        <input type="text" class="form-control" id="matiere_produit" name="matiere_produit" 
+                               value="{{ donnees.matiere_produit if donnees and donnees.matiere_produit else '' }}" 
+                               placeholder="Ex: Ciment Gris 42.5">
                     </div>
                     <div class="col-md-4">
                         <label for="quantite" class="form-label">Quantité</label>
-                        <input type="text" class="form-control input-extracted" id="quantite" name="quantite" value="{{ donnees.quantite if donnees and donnees.quantite else '' }}" placeholder="Ex: 500 Tonnes">
+                        <input type="text" class="form-control" id="quantite" name="quantite" 
+                               value="{{ donnees.quantite if donnees and donnees.quantite else '' }}" 
+                               placeholder="Ex: 500 T">
                     </div>
                 </div>
 
-                <hr class="my-4 text-slate-200">
+                <hr class="my-4">
 
-                <!-- Section 3 : Douanes & Validité -->
-                <div class="section-title">
-                    <i class="fa-solid fa-building-columns"></i>
-                    <span>Douanes & Validité</span>
-                </div>
+                <!-- Section 3 : Douanes -->
+                <div class="section-title">Informations Douanières</div>
 
                 <div class="row g-3 mb-4">
                     <div class="col-md-4">
                         <label for="poste_tarifaire" class="form-label">Poste Tarifaire</label>
-                        <input type="text" class="form-control input-extracted font-mono" id="poste_tarifaire" name="poste_tarifaire" value="{{ donnees.poste_tarifaire if donnees and donnees.poste_tarifaire else '' }}" placeholder="Ex: 2523.29.00">
+                        <input type="text" class="form-control" id="poste_tarifaire" name="poste_tarifaire" 
+                               value="{{ donnees.poste_tarifaire if donnees and donnees.poste_tarifaire else '' }}" 
+                               placeholder="Ex: 2523.29.00">
                     </div>
                     <div class="col-md-4">
                         <label for="duree_validite" class="form-label">Durée de Validité</label>
-                        <input type="text" class="form-control input-extracted" id="duree_validite" name="duree_validite" value="{{ donnees.duree_validite if donnees and donnees.duree_validite else '' }}" placeholder="Ex: 6 mois">
+                        <input type="text" class="form-control" id="duree_validite" name="duree_validite" 
+                               value="{{ donnees.duree_validite if donnees and donnees.duree_validite else '' }}" 
+                               placeholder="Ex: 6 mois">
                     </div>
                     <div class="col-md-4">
                         <label for="numero_licence" class="form-label">N° Licence / Autorisation</label>
-                        <input type="text" class="form-control input-extracted font-mono" id="numero_licence" name="numero_licence" value="{{ donnees.numero_licence if donnees and donnees.numero_licence else '' }}" placeholder="Ex: LIC-2026-001">
+                        <input type="text" class="form-control" id="numero_licence" name="numero_licence" 
+                               value="{{ donnees.numero_licence if donnees and donnees.numero_licence else '' }}" 
+                               placeholder="Ex: LIC-2026-001">
                     </div>
                     <div class="col-12">
-                        <label for="postes_entree" class="form-label">Postes d'Entrée / Bureaux de Douane</label>
-                        <input type="text" class="form-control input-extracted" id="postes_entree" name="postes_entree" value="{{ donnees.postes_entree if donnees and donnees.postes_entree else '' }}" placeholder="Ex: Lufu, Kasumbalesa, Matadi">
+                        <label for="postes_entree" class="form-label">Postes d'Entrée</label>
+                        <input type="text" class="form-control" id="postes_entree" name="postes_entree" 
+                               value="{{ donnees.postes_entree if donnees and donnees.postes_entree else '' }}" 
+                               placeholder="Ex: Lufu, Kasumbalesa, Matadi">
                     </div>
                 </div>
 
-                <!-- Bouton d'action principal -->
-                <div class="pt-3 border-top d-flex justify-content-between align-items-center">
-                    <span class="text-muted small"><i class="fa-solid fa-shield-halved me-1"></i> Données prêtes à être sauvegardées</span>
-                    <button type="submit" class="btn btn-primary px-4 py-2 d-inline-flex align-items-center gap-2">
-                        <i class="fa-solid fa-floppy-disk"></i>
-                        <span>Enregistrer la Lettre</span>
+                <!-- Actions -->
+                <div class="pt-4 border-top d-flex flex-column flex-sm-row justify-content-between align-items-center gap-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="badge-status">
+                            Données vérifiées
+                        </span>
+                        <span class="text-secondary small">
+                            Fichier : {{ nom_fichier if nom_fichier else 'Non spécifié' }}
+                        </span>
+                    </div>
+                    <button type="submit" class="btn btn-save text-white">
+                        Enregistrer la Lettre
                     </button>
                 </div>
 

@@ -1,0 +1,219 @@
+{% extends 'base.html' %}
+
+{% block title %}Numérisation OCR - API Contrôle{% endblock %}
+
+{% block styles %}
+<style>
+    /* Zone de dépôt de fichier (Drag & Drop) */
+    .drop-zone {
+        border: 2px dashed #cbd5e1;
+        border-radius: 16px;
+        background-color: #ffffff;
+        padding: 3rem 1.5rem;
+        text-align: center;
+        transition: all 0.25s ease-in-out;
+        cursor: pointer;
+        position: relative;
+    }
+
+    .drop-zone:hover, .drop-zone.dragover {
+        border-color: var(--bs-primary);
+        background-color: #f5f3ff;
+    }
+
+    .drop-zone-icon {
+        width: 64px;
+        height: 64px;
+        background-color: #e0e7ff;
+        color: var(--bs-primary);
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.75rem;
+        margin-bottom: 1rem;
+        transition: transform 0.2s ease;
+    }
+
+    .drop-zone:hover .drop-zone-icon {
+        transform: scale(1.1);
+    }
+
+    /* Carte des critères */
+    .feature-card {
+        border-left: 4px solid var(--bs-primary);
+        background-color: #ffffff;
+        border-radius: 12px;
+    }
+
+    /* Overlay de chargement */
+    #loadingOverlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(15, 23, 42, 0.7);
+        backdrop-filter: blur(6px);
+        z-index: 9999;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- En-tête de page -->
+<div class="row justify-content-center mb-4">
+    <div class="col-lg-8 text-center">
+        <h1 class="h2 fw-bold text-slate-900 mb-2">Extraction OCR de Lettres</h1>
+        <p class="text-secondary fs-6">
+            Déposez vos documents (PDF, Scans, Images) pour analyser et vérifier automatiquement les informations COMEXT.
+        </p>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <!-- Formulaire principal (Routage vers uploader_fichier) -->
+        <div class="card p-4 shadow-sm mb-4">
+            <form id="ocrForm" action="{{ url_for('uploader_fichier') }}" method="POST" enctype="multipart/form-data">
+                
+                <!-- Input Fichier caché mais déclenché au clic -->
+                <input type="file" id="fileInput" name="file" accept=".pdf,.png,.jpg,.jpeg,.tiff" class="d-none" required>
+
+                <!-- Zone Drag & Drop -->
+                <div class="drop-zone" id="dropZone">
+                    <div class="drop-zone-icon">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                    </div>
+                    <h5 class="fw-semibold mb-1">Glissez-déposez votre document ici</h5>
+                    <p class="text-muted small mb-3">ou cliquez pour parcourir vos fichiers localement</p>
+                    <span class="badge bg-light text-secondary border px-3 py-2 fw-normal">
+                        Formats supportés : PDF, PNG, JPG, TIFF
+                    </span>
+
+                    <!-- Aperçu du fichier sélectionné -->
+                    <div id="filePreview" class="mt-3 d-none align-items-center justify-content-center gap-2 text-primary fw-medium">
+                        <i class="fa-solid fa-file-lines fs-5"></i>
+                        <span id="fileName">Nom_du_fichier.pdf</span>
+                        <button type="button" id="removeFileBtn" class="btn btn-sm text-danger ms-2" title="Supprimer">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Bouton de soumission -->
+                <div class="mt-4 text-end">
+                    <button type="submit" id="submitBtn" class="btn btn-primary px-4 py-2" disabled>
+                        <i class="fa-solid fa-wand-magic-sparkles me-2"></i> Lancer l'analyse OCR
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Informations & Recommandations -->
+        <div class="card feature-card p-3 shadow-sm">
+            <div class="d-flex align-items-start gap-3">
+                <div class="text-primary mt-1">
+                    <i class="fa-solid fa-circle-info fs-5"></i>
+                </div>
+                <div>
+                    <h6 class="fw-semibold mb-1 text-slate-800">Conseils pour un meilleur taux de reconnaissance</h6>
+                    <ul class="text-muted small mb-0 ps-3">
+                        <li>Assurez-vous que la résolution du document numérisé est d'au moins <strong>200 DPI</strong>.</li>
+                        <li>Évitez les ombres importantes et les angles inclinés lors des prises de vue.</li>
+                        <li>Les documents contenant des numéros COMEXT lisibles garantissent une extraction optimale.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- Overlay de Chargement pendant l'OCR -->
+<div id="loadingOverlay" class="flex-column justify-content-center align-items-center text-white">
+    <div class="spinner-border text-light mb-3" style="width: 3rem; height: 3rem;" role="status">
+        <span class="visually-hidden">Chargement...</span>
+    </div>
+    <h5 class="fw-semibold">Analyse et extraction OCR en cours...</h5>
+    <p class="text-light-50 small">Veuillez patienter pendant le traitement du document.</p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const filePreview = document.getElementById('filePreview');
+        const fileName = document.getElementById('fileName');
+        const removeFileBtn = document.getElementById('removeFileBtn');
+        const submitBtn = document.getElementById('submitBtn');
+        const ocrForm = document.getElementById('ocrForm');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+
+        // Clic sur la drop zone
+        dropZone.addEventListener('click', (e) => {
+            if (e.target !== removeFileBtn && !removeFileBtn.contains(e.target)) {
+                fileInput.click();
+            }
+        });
+
+        // Gestion du Drag & Drop
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dropZone.classList.add('dragover');
+            }, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dropZone.classList.remove('dragover');
+            }, false);
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            if (files.length > 0) {
+                fileInput.files = files;
+                updateFilePreview();
+            }
+        });
+
+        // Changement via sélecteur de fichier
+        fileInput.addEventListener('change', updateFilePreview);
+
+        function updateFilePreview() {
+            if (fileInput.files.length > 0) {
+                const file = fileInput.files[0];
+                fileName.textContent = file.name;
+                filePreview.classList.remove('d-none');
+                filePreview.classList.add('d-flex');
+                submitBtn.removeAttribute('disabled');
+            } else {
+                filePreview.classList.add('d-none');
+                filePreview.classList.remove('d-flex');
+                submitBtn.setAttribute('disabled', 'disabled');
+            }
+        }
+
+        // Réinitialiser le fichier
+        removeFileBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            fileInput.value = '';
+            updateFilePreview();
+        });
+
+        // Soumission du formulaire & affichage du loader
+        ocrForm.addEventListener('submit', () => {
+            loadingOverlay.style.display = 'flex';
+        });
+    });
+</script>
+{% endblock %}

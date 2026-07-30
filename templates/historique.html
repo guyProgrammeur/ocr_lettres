@@ -1,0 +1,273 @@
+{% extends 'base.html' %}
+
+{% block title %}Historique BDD - API Contrôle{% endblock %}
+
+{% block styles %}
+<style>
+    /* Compact Table Styling */
+    .table-compact {
+        vertical-align: middle;
+        margin-bottom: 0;
+        font-size: 0.85rem;
+    }
+
+    .table-compact thead th {
+        background-color: #f8fafc;
+        color: #64748b;
+        font-weight: 600;
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        border-bottom: 1px solid var(--bs-border-color);
+        padding: 0.5rem 0.75rem;
+        white-space: nowrap;
+    }
+
+    .table-compact tbody td {
+        padding: 0.45rem 0.75rem;
+        color: #334155;
+        border-bottom: 1px solid var(--bs-border-color);
+        white-space: nowrap;
+    }
+
+    .table-compact tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+    .table-compact tbody tr:hover {
+        background-color: #f8fafc;
+    }
+
+    /* Troncature intelligente pour éviter les lignes géantes */
+    .cell-truncate {
+        max-width: 160px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .cell-truncate-lg {
+        max-width: 220px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    /* KPIs compacts */
+    .kpi-card {
+        border: 1px solid var(--bs-border-color);
+        border-radius: 10px;
+        background: #ffffff;
+        padding: 0.85rem 1rem;
+    }
+
+    .kpi-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+    }
+
+    /* Boutons d'action compacts */
+    .btn-action-sm {
+        width: 30px;
+        height: 30px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 6px;
+        font-size: 0.8rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- En-tête compact -->
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
+    <div>
+        <h1 class="h4 fw-bold text-slate-900 mb-0">Historique des Lettres</h1>
+        <p class="text-secondary small mb-0">Consultez et recherchez l'ensemble des lettres enregistrées.</p>
+    </div>
+    <div>
+        <a href="{{ url_for('index') }}" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-2">
+            <i class="fa-solid fa-plus"></i>
+            <span>Nouveau Scan</span>
+        </a>
+    </div>
+</div>
+
+<!-- Cartes Statistiques / KPIs compacts -->
+<div class="row g-2 mb-3">
+    <div class="col-12 col-md-4">
+        <div class="kpi-card d-flex align-items-center gap-3 shadow-sm">
+            <div class="kpi-icon" style="background-color: #e0e7ff; color: #4f46e5;">
+                <i class="fa-solid fa-file-invoice"></i>
+            </div>
+            <div>
+                <span class="text-muted small fw-medium d-block style-lh-1">Total Enregistré</span>
+                <span class="h5 fw-bold text-slate-900 mb-0">{{ lettres|length if lettres else 0 }}</span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-12 col-md-4">
+        <div class="kpi-card d-flex align-items-center gap-3 shadow-sm">
+            <div class="kpi-icon text-success" style="background-color: #dcfce7;">
+                <i class="fa-solid fa-building-columns"></i>
+            </div>
+            <div>
+                <span class="text-muted small fw-medium d-block style-lh-1">Importateurs Identifiés</span>
+                <span class="h5 fw-bold text-slate-900 mb-0">
+                    {% if lettres %}
+                        {{ lettres | selectattr('nom_importateur') | list | length }}
+                    {% else %}
+                        0
+                    {% endif %}
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-4">
+        <div class="kpi-card d-flex align-items-center gap-3 shadow-sm">
+            <div class="kpi-icon text-info" style="background-color: #e0f2fe;">
+                <i class="fa-solid fa-truck-ramp-box"></i>
+            </div>
+            <div>
+                <span class="text-muted small fw-medium d-block style-lh-1">Produits Référencés</span>
+                <span class="h5 fw-bold text-slate-900 mb-0">
+                    {% if lettres %}
+                        {{ lettres | selectattr('matiere_produit') | list | length }}
+                    {% else %}
+                        0
+                    {% endif %}
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Carte du Tableau -->
+<div class="card shadow-sm overflow-hidden">
+    
+    <!-- Barre de recherche -->
+    <div class="p-2 px-3 bg-white border-bottom d-flex justify-content-between align-items-center gap-2">
+        <div class="input-group input-group-sm" style="max-width: 350px;">
+            <span class="input-group-text bg-light border-end-0 text-muted">
+                <i class="fa-solid fa-magnifying-glass"></i>
+            </span>
+            <input type="text" id="searchInput" class="form-control border-start-0 ps-0" placeholder="Rechercher...">
+        </div>
+        <span class="text-muted small" id="rowCountInfo">Affichage rapide</span>
+    </div>
+
+    <!-- Conteneur de Tableau Dense -->
+    <div class="table-responsive">
+        <table class="table table-compact" id="historiqueTable">
+            <thead>
+                <tr>
+                    <th style="width: 50px;"># ID</th>
+                    <th>Document</th>
+                    <th>Référence</th>
+                    <th>Importateur</th>
+                    <th>Matière / Produit</th>
+                    <th>Postes d'Entrée</th>
+                    <th>Date Reg.</th>
+                    <th class="text-end" style="width: 60px;">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if lettres %}
+                    {% for item in lettres %}
+                    <tr class="table-row-item">
+                        <td><span class="fw-semibold text-muted">#{{ item.id }}</span></td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2 cell-truncate-lg" title="{{ item.nom_fichier }}">
+                                <i class="fa-solid fa-file-pdf text-danger"></i>
+                                <span class="fw-semibold text-slate-800 search-target">
+                                    {{ item.nom_fichier if item.nom_fichier else 'Document_Sans_Nom' }}
+                                </span>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-dark border font-mono search-target">
+                                {{ item.reference if item.reference else 'N/A' }}
+                            </span>
+                        </td>
+                        <td class="search-target">
+                            <div class="cell-truncate fw-medium" title="{{ item.nom_importateur }}">
+                                {{ item.nom_importateur if item.nom_importateur else '—' }}
+                            </div>
+                        </td>
+                        <td class="search-target text-muted">
+                            <div class="cell-truncate" title="{{ item.matiere_produit }}">
+                                {{ item.matiere_produit if item.matiere_produit else '—' }}
+                            </div>
+                        </td>
+                        <td class="search-target text-muted">
+                            <div class="cell-truncate" title="{{ item.postes_entree }}">
+                                {{ item.postes_entree if item.postes_entree else '—' }}
+                            </div>
+                        </td>
+                        <td class="text-muted small">
+                            {{ item.date_enregistrement if item.date_enregistrement else '—' }}
+                        </td>
+                        <td class="text-end">
+                            <a href="{{ url_for('voir_lettre', lettre_id=item.id) }}" 
+                               class="btn btn-action-sm btn-outline-secondary" 
+                               title="Consulter les détails">
+                                <i class="fa-solid fa-eye text-primary"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr id="emptyRow">
+                        <td colspan="8" class="text-center py-4">
+                            <div class="text-muted mb-1">
+                                <i class="fa-solid fa-folder-open fs-3 opacity-50"></i>
+                            </div>
+                            <h6 class="fw-semibold text-secondary mb-1 fs-7">Aucune lettre enregistrée</h6>
+                            <a href="{{ url_for('index') }}" class="btn btn-xs btn-primary mt-1">
+                                <i class="fa-solid fa-cloud-arrow-up me-1"></i> Scanner un document
+                            </a>
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const searchInput = document.getElementById('searchInput');
+        const rows = document.querySelectorAll('.table-row-item');
+
+        if (searchInput) {
+            searchInput.addEventListener('input', () => {
+                const searchTerm = searchInput.value.toLowerCase().trim();
+
+                rows.forEach(row => {
+                    const searchTargets = row.querySelectorAll('.search-target');
+                    let match = false;
+
+                    searchTargets.forEach(target => {
+                        if (target.textContent.toLowerCase().includes(searchTerm)) {
+                            match = true;
+                        }
+                    });
+
+                    row.style.display = match ? '' : 'none';
+                });
+            });
+        }
+    });
+</script>
+{% endblock %}
